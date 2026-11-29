@@ -14,6 +14,12 @@
         "c008_one_print",
         "c009_columns",
         "c010_banner"
+      ],
+      "important": [
+        "c001",
+        "c005",
+        "c008",
+        "c010"
       ]
     },
     {
@@ -29,6 +35,12 @@
         "c018_step_by_step",
         "c019_three_answers",
         "c020_profile"
+      ],
+      "important": [
+        "c011",
+        "c013",
+        "c016",
+        "c020"
       ]
     },
     {
@@ -44,6 +56,12 @@
         "c028_precedence",
         "c029_digit_sum",
         "c030_clock"
+      ],
+      "important": [
+        "c021",
+        "c022",
+        "c027",
+        "c030"
       ]
     },
     {
@@ -59,6 +77,12 @@
         "c038_ticket_price",
         "c039_quadrant",
         "c040_grade"
+      ],
+      "important": [
+        "c031",
+        "c032",
+        "c034",
+        "c040"
       ]
     },
     {
@@ -74,6 +98,13 @@
         "c048_skip_threes",
         "c049_min_and_max",
         "c050_guessing_game"
+      ],
+      "important": [
+        "c041",
+        "c042",
+        "c043",
+        "c049",
+        "c050"
       ]
     },
     {
@@ -89,6 +120,11 @@
         "c058_checkerboard",
         "c059_hollow_square",
         "c060_diamond"
+      ],
+      "important": [
+        "c051",
+        "c052",
+        "c060"
       ]
     },
     {
@@ -104,6 +140,12 @@
         "c068_digit_sum_function",
         "c069_power_function",
         "c070_primes_in_range"
+      ],
+      "important": [
+        "c062",
+        "c064",
+        "c067",
+        "c070"
       ]
     },
     {
@@ -119,6 +161,13 @@
         "c078_second_largest",
         "c079_tally",
         "c080_moving_average"
+      ],
+      "important": [
+        "c071",
+        "c072",
+        "c074",
+        "c077",
+        "c079"
       ]
     },
     {
@@ -134,6 +183,13 @@
         "c088_palindrome",
         "c089_caesar",
         "c090_word_stats"
+      ],
+      "important": [
+        "c082",
+        "c084",
+        "c086",
+        "c088",
+        "c089"
       ]
     },
     {
@@ -149,6 +205,12 @@
         "c098_rotate",
         "c099_walk",
         "c100_tic_tac_toe"
+      ],
+      "important": [
+        "c091",
+        "c092",
+        "c097",
+        "c100"
       ]
     },
     {
@@ -164,6 +226,12 @@
         "c108_binary_strings",
         "c109_subset_sums",
         "c110_permutations"
+      ],
+      "important": [
+        "c101",
+        "c104",
+        "c108",
+        "c110"
       ]
     },
     {
@@ -179,6 +247,13 @@
         "c118_durations",
         "c119_fractions",
         "c120_inventory_report"
+      ],
+      "important": [
+        "c111",
+        "c114",
+        "c115",
+        "c116",
+        "c120"
       ]
     },
     {
@@ -194,6 +269,13 @@
         "c128_distinct_sorted",
         "c129_closest_values",
         "c130_merge"
+      ],
+      "important": [
+        "c122",
+        "c124",
+        "c126",
+        "c127",
+        "c130"
       ]
     },
     {
@@ -209,6 +291,12 @@
         "c138_phone_book",
         "c139_longest_distinct_run",
         "c140_most_frequent"
+      ],
+      "important": [
+        "c131",
+        "c132",
+        "c134",
+        "c140"
       ]
     },
     {
@@ -224,6 +312,13 @@
         "c148_csv_totals",
         "c149_cheapest_path",
         "c150_adventure"
+      ],
+      "important": [
+        "c141",
+        "c143",
+        "c145",
+        "c146",
+        "c149"
       ]
     }
   ]

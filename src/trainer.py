@@ -505,8 +505,10 @@ def capsule_problems(lang):
     """The capsule's questions in order. Each language has its own work folder and its own chain of locks."""
     data = json.loads((CAPSULE / "capsule.json").read_text(encoding="utf-8"))
     names = [(m + 1, module["title"], name) for m, module in enumerate(data["modules"]) for name in module["problems"]]
+    important = {pid for module in data["modules"] for pid in module["important"]}
     return [{"id": name.split("_")[0], "name": name, "title": name.split("_", 1)[1], "dir": CAPSULE / name,
              "level": 1, "module": m, "module_title": title, "work": WORK / "capsule" / lang / name,
+             "important": name.split("_")[0] in important,
              "prev": names[i - 1][2].split("_")[0] if i else None,
              "next": names[i + 1][2].split("_")[0] if i + 1 < len(names) else None}
             for i, (m, title, name) in enumerate(names)]
@@ -528,8 +530,9 @@ def capsule_attempted(progress, p, lang):
 
 
 def capsule_open(progress, p, lang):
-    """A question opens once the previous one is passed in the same language."""
-    return p["prev"] is None or p["prev"] in capsule_passed(progress, lang)
+    """A question opens once the previous one is passed in the same language, or when its module is unlocked."""
+    return (p["prev"] is None or p["prev"] in capsule_passed(progress, lang)
+            or p["module"] <= capsule(progress).get("unlocked", {}).get(lang, 0))
 
 
 def capsule_statement(p, lang):
@@ -581,7 +584,15 @@ def cmd_capsule(args):
                 done = sum(1 for q in module if q["id"] in passed)
                 print(f"\nModule {p['module']} · {p['module_title']}  {done}/{len(module)}")
             mark = "✅" if p["id"] in passed else "▶ " if capsule_open(progress, p, lang) else "🔒"
-            print(f"  {mark} {p['id'].upper()}  {p['title']}")
+            print(f"  {mark} {p['id'].upper()}  {p['title']}{' ★' if p['important'] else ''}")
+        return
+    if args[0] == "unlock":
+        if len(args) != 3:
+            sys.exit(USAGE)
+        lang, m = parse_lang(args[1]), int(args[2])
+        capsule(progress).setdefault("unlocked", {})[lang] = m
+        save_progress(progress)
+        print(f"Modules 1-{m} unlocked in {lang}.")
         return
     if len(args) < 3 or args[0] not in ("show", "init", "check", "hint", "solution"):
         sys.exit(USAGE)
@@ -647,7 +658,8 @@ USAGE = """usage: trainer.py <command>
   status                 weekly completion summary
 
 Proficiency capsule (150 questions, one chain per language; no course start needed):
-  capsule [c|cpp|py|rs]  modules and progress in one language
+  capsule [c|cpp|py|rs]  modules and progress in one language (★ = important question)
+  capsule unlock rs 12   open every question of modules 1-12 in one language
   capsule show C001 py   print a question (with its Learn section)
   capsule init C001 py   create work/capsule/py/c001_.../main.py and in.txt
   capsule check C001 py  run your solution; a pass unlocks the next question

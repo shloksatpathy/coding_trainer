@@ -156,6 +156,7 @@ python3 src/trainer.py capsule init C001 py # creates work/capsule/py/c001_hello
 python3 src/trainer.py capsule check C001 py
 python3 src/trainer.py capsule hint C001 py # (or: hint C001 py 2)
 python3 src/trainer.py capsule solution C001 py   # after your first check of C001 in py
+python3 src/trainer.py capsule unlock rs 12       # open every question of modules 1-12 in rs
 ```
 
 The `capsule` commands work without `start`.
@@ -181,7 +182,8 @@ The `capsule` commands work without `start`.
 | 8 Arrays and lists | C071–C080 | | |
 
 - **One capsule per language.** C, C++, Python and Rust each have their own copy of the same 150 questions, with separate progress. Pick the language at the top of the capsule's sidebar; the editor then shows only that language. The button reads `◉ Proficiency · Python 37/150`.
-- **One question at a time.** Only C001 is open at first; passing a question opens the next one in the same language. The sidebar marks each question ✓ passed, ▶ open or 🔒 locked.
+- **One question at a time.** Only C001 is open at first; passing a question opens the next one in the same language. The sidebar marks each question ✓ passed, ▶ open or 🔒 locked. `capsule unlock <lang> <module>` opens every question up to that module.
+- **★ Important questions.** The core questions of each module are marked ★; doing those covers each module's main ideas.
 - **Learn sections.** The first question that uses a new piece of syntax starts with a short **Learn** part showing it in your language, on a different example than the task.
 - **Instant check, hints** as in the course. A few questions have a large generated test that only a fast enough method passes.
 - **Solution after an attempt.** **Reference solution** is enabled once you have checked the question at least once in that language (pass or fail); it shows the solution in that language. **Next →** opens the next question after a pass.
@@ -191,7 +193,7 @@ The `capsule` commands work without `start`.
 
 ```
 problems/capsule/
-  capsule.json               {"title": "Proficiency", "modules": [{"title": ..., "problems": ["c001_hello_world", ...]}, ...]}
+  capsule.json               {"title": "Proficiency", "modules": [{"title": ..., "problems": ["c001_hello_world", ...], "important": ["c001", ...]}, ...]}
   c001_hello_world/
     problem.md               statement, the same for every language
     learn.c.md, learn.cpp.md, learn.py.md, learn.rs.md   optional Learn section per language, shown above the task

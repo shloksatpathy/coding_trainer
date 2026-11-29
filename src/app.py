@@ -47,7 +47,7 @@ def capsule_state(progress):
             modules.append({"n": p["module"], "title": p["module_title"], "passed": 0, "questions": []})
         state = "passed" if p["id"] in passed else "open" if trainer.capsule_open(progress, p, lang) else "locked"
         modules[-1]["passed"] += state == "passed"
-        modules[-1]["questions"].append({"id": p["id"], "title": p["title"], "state": state})
+        modules[-1]["questions"].append({"id": p["id"], "title": p["title"], "state": state, "important": p["important"]})
     first = next((p["id"] for p in questions if p["id"] not in passed), questions[-1]["id"])
     return {"lang": lang, "passed": len(passed), "total": len(questions), "first": first, "modules": modules}
 

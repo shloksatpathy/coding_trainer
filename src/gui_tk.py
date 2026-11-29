@@ -647,7 +647,7 @@ class App:
             is_open = trainer.capsule_open(progress, p, self.lang)
             row = tk.Frame(self.list, bg=c["panel"], cursor="hand2" if is_open else "arrow")
             row.pack(fill="x", padx=8)
-            name = tk.Label(row, text=f"{p['id'].upper()} {p['title'].replace('_', ' ')}", font=self.f_body,
+            name = tk.Label(row, text=f"{p['id'].upper()} {p['title'].replace('_', ' ')}{' ★' if p['important'] else ''}", font=self.f_body,
                             bg=c["panel"], fg=c["text"] if is_open else c["muted"], anchor="w", padx=6, pady=3)
             name.pack(side="left", fill="x", expand=True)
             mark = tk.Label(row, text="✓" if p["id"] in passed else "▶" if is_open else "🔒", font=self.f_small,

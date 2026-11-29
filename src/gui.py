@@ -733,7 +733,7 @@ class TrainerWindow(Gtk.Window):
             row.pid = p["id"]
             row.get_style_context().add_class("prob")
             box = Gtk.Box(margin=4, margin_start=6, margin_end=6)
-            box.pack_start(Gtk.Label(label=f"{p['id'].upper()} {p['title'].replace('_', ' ')}", xalign=0,
+            box.pack_start(Gtk.Label(label=f"{p['id'].upper()} {p['title'].replace('_', ' ')}{' ★' if p['important'] else ''}", xalign=0,
                                      ellipsize=Pango.EllipsizeMode.END), True, True, 0)
             mark = Gtk.Label()
             box.pack_start(mark, False, False, 1)
