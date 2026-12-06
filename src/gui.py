@@ -122,7 +122,7 @@ class TrainerWindow(Gtk.Window):
         self.desktop = Gio.Settings.new("org.gnome.desktop.interface")
         self.desktop.connect("changed::color-scheme", lambda *a: self.apply_theme())
 
-        self.mode = "course"     # or "capsule": the Proficiency capsule
+        self.mode = "course"     # or a capsule track: "capsule" (Proficiency) or "lang" (Lang trainer)
         self.course_pid = None   # course problem to return to when leaving the capsule
         self.module_headers = {} # capsule module number -> header label
         self.current = None      # problem dict from trainer.course_problems or trainer.capsule_problems
@@ -138,10 +138,15 @@ class TrainerWindow(Gtk.Window):
         menurow = Gtk.Box()
         menurow.get_style_context().add_class("menurow")
         menurow.pack_start(self.build_menu(), True, True, 0)
-        self.capsule_btn = Gtk.Button(tooltip_text="150 questions from Hello World to proficient, one set per language")
-        self.capsule_btn.get_style_context().add_class("capsule")
-        self.capsule_btn.connect("clicked", self.on_capsule)
-        menurow.pack_end(self.capsule_btn, False, False, 0)
+        tips = {"capsule": "150 questions from Hello World to proficient, one set per language",
+                "lang": "Fast track to a language's syntax: 40 short drills, all open"}
+        self.track_btns = {}
+        for track in ("capsule", "lang"):  # packed from the right: Lang trainer ends up left of Proficiency
+            btn = Gtk.Button(tooltip_text=tips[track], margin_start=6)
+            btn.get_style_context().add_class("capsule")
+            btn.connect("clicked", self.on_capsule, track)
+            menurow.pack_end(btn, False, False, 0)
+            self.track_btns[track] = btn
         outer.add(menurow)
         self.stack = Gtk.Stack(vexpand=True)
         outer.add(self.stack)
@@ -157,7 +162,7 @@ class TrainerWindow(Gtk.Window):
         self.sync_menus(progress)
         self.update_capsule_button(progress or {})
         self.show_mode()
-        if self.mode == "capsule":
+        if self.mode != "course":
             self.load_capsule()
         elif trainer.is_started(progress):
             self.load()
@@ -230,7 +235,7 @@ class TrainerWindow(Gtk.Window):
         self.sidebar_item.set_active(sidebar_open)
         self.syncing = False
         self.level_item.set_sensitive(started)
-        self.sidebar_item.set_sensitive(started or self.mode == "capsule")
+        self.sidebar_item.set_sensitive(started or self.mode != "course")
         self.show_sidebar(sidebar_open)
 
     def on_level_item(self, item, level):
@@ -332,6 +337,9 @@ class TrainerWindow(Gtk.Window):
         hint = Gtk.Label()
         hint.set_markup("New to coding? Open <b>◉ Proficiency</b> at the top right: 150 small steps from Hello World, no schedule.")
         box.add(hint)
+        hint2 = Gtk.Label()
+        hint2.set_markup("Know how to code and need a new language? Open <b>◉ Lang trainer</b>: 40 syntax drills, all open.")
+        box.add(hint2)
         return box
 
     def build_main(self):
@@ -482,17 +490,18 @@ class TrainerWindow(Gtk.Window):
 
     def show_mode(self):
         """Sidebar title, language picker, tabs and Next button for the course or the capsule."""
-        capsule = self.mode == "capsule"
-        self.side_title.set_text("Proficiency" if capsule else "Coding Trainer")
+        capsule = self.mode != "course"
+        self.side_title.set_text(trainer.TRACKS[self.mode]["title"] if capsule else "Coding Trainer")
         self.cap_lang_box.set_visible(capsule)
         self.next_btn.set_visible(capsule)
         for lang, b in self.tab_buttons.items():
             b.set_visible(not capsule or lang == self.lang)
-        ctx = self.capsule_btn.get_style_context()
-        if capsule:
-            ctx.add_class("on")
-        else:
-            ctx.remove_class("on")
+        for track, btn in self.track_btns.items():
+            ctx = btn.get_style_context()
+            if track == self.mode:
+                ctx.add_class("on")
+            else:
+                ctx.remove_class("on")
 
     def load(self):
         progress = trainer.load_progress()
@@ -565,12 +574,12 @@ class TrainerWindow(Gtk.Window):
         self.current = next(p for p in self.problems if p["id"] == pid)
         self.listbox.select_row(self.rows[pid][0])
         self.code = {}
-        for lang in [self.lang] if self.mode == "capsule" else trainer.LANGS:
+        for lang in [self.lang] if self.mode != "course" else trainer.LANGS:
             f = self.current["work"] / f"main.{lang}"
             self.code[lang] = f.read_text() if f.exists() else trainer.STUBS[lang]
         self.render_statement()
         self.set_result("", False)
-        if self.mode == "capsule":
+        if self.mode != "course":
             self.capsule_buttons(trainer.load_progress() or {})
         else:
             unlocked = datetime.date.today() >= self.current["solution_unlock"]
@@ -583,7 +592,7 @@ class TrainerWindow(Gtk.Window):
     def render_statement(self):
         for child in self.statement.get_children():
             self.statement.remove(child)
-        if self.mode == "capsule":
+        if self.mode != "course":
             md = trainer.capsule_statement(self.current, self.lang)
         else:
             md = (self.current["dir"] / "problem.md").read_text()
@@ -663,7 +672,7 @@ class TrainerWindow(Gtk.Window):
         self.check_btn.set_sensitive(True)
 
     def on_solution(self, _button):
-        if self.mode == "capsule":
+        if self.mode != "course":
             solution = trainer.capsule_solution(trainer.load_progress(), self.current, self.lang)
             self.set_result(f"# Reference solution ({NAMES[self.lang]})\n\n" + solution, False)
         else:
@@ -688,33 +697,34 @@ class TrainerWindow(Gtk.Window):
     # ---------- proficiency capsule ----------
 
     def update_capsule_button(self, progress):
-        lang = trainer.capsule(progress)["lang"]
-        total = len(trainer.capsule_problems(lang))
-        self.capsule_btn.set_label(f"◉ Proficiency · {NAMES[lang]}  {len(trainer.capsule_passed(progress, lang))}/{total}")
+        for track, btn in self.track_btns.items():
+            lang = trainer.capsule(progress, track)["lang"]
+            total = len(trainer.capsule_problems(lang, track))
+            btn.set_label(f"◉ {trainer.TRACKS[track]['title']} · {NAMES[lang]}  {len(trainer.capsule_passed(progress, lang, track))}/{total}")
 
-    def on_capsule(self, _button):
+    def on_capsule(self, _button, track):
         if self.mode == "course":
             self.course_pid = self.current["id"] if self.current else None
-        self.mode = "course" if self.mode == "capsule" else "capsule"
+        self.mode = "course" if self.mode == track else track
         self.show_screen()
 
     def on_capsule_lang(self, combo):
         if self.syncing:
             return
         progress = trainer.load_progress() or {}
-        trainer.capsule(progress)["lang"] = combo.get_active_id()
+        trainer.capsule(progress, self.mode)["lang"] = combo.get_active_id()
         trainer.save_progress(progress)
         self.show_screen()
 
     def load_capsule(self):
         progress = trainer.load_progress() or {}
-        self.lang = trainer.capsule(progress)["lang"]
+        self.lang = trainer.capsule(progress, self.mode)["lang"]
         self.clear_list()
         self.show_mode()
         self.syncing = True
         self.cap_lang_pick.set_active_id(self.lang)
         self.syncing = False
-        self.problems = trainer.capsule_problems(self.lang)
+        self.problems = trainer.capsule_problems(self.lang, self.mode)
         self.module_headers = {}
         for p in self.problems:
             if p["module"] not in self.module_headers:
@@ -743,14 +753,14 @@ class TrainerWindow(Gtk.Window):
         self.update_capsule_marks(progress)
         self.listbox.show_all()
         self.stack.set_visible_child_name("main")
-        passed = trainer.capsule_passed(progress, self.lang)
+        passed = trainer.capsule_passed(progress, self.lang, self.mode)
         first = next((p["id"] for p in self.problems if p["id"] not in passed), self.problems[-1]["id"])
         self.open_problem(first)
         GLib.idle_add(self.scroll_to, self.rows[first][0])
 
     def update_capsule_marks(self, progress):
         """✓ passed, ▶ open, 🔒 locked; locked questions can't be opened."""
-        passed = trainer.capsule_passed(progress, self.lang)
+        passed = trainer.capsule_passed(progress, self.lang, self.mode)
         for p in self.problems:
             row, (mark,) = self.rows[p["id"]]
             is_open = trainer.capsule_open(progress, p, self.lang)
@@ -769,7 +779,7 @@ class TrainerWindow(Gtk.Window):
         attempted = trainer.capsule_attempted(progress, self.current, self.lang)
         self.solution_btn.set_sensitive(attempted)
         self.solution_note.set_text("" if attempted else "Check once to unlock the solution")
-        self.next_btn.set_sensitive(self.current["id"] in trainer.capsule_passed(progress, self.lang)
+        self.next_btn.set_sensitive(self.current["id"] in trainer.capsule_passed(progress, self.lang, self.mode)
                                     and self.current["next"] is not None)
 
 
