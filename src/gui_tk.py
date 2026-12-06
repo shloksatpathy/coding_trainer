@@ -56,7 +56,7 @@ class App:
         self.f_title, self.f_h1 = (ui, 12, "bold"), (ui, 16, "bold")
         self.f_mono, self.f_mono_small = (mono, 10), (mono, 9)
 
-        self.mode = "course"     # or "capsule": the Proficiency capsule
+        self.mode = "course"     # or a capsule track: "capsule" (Proficiency) or "lang" (Lang trainer)
         self.course_pid = None   # course problem to return to when leaving the capsule
         self.current = None      # problem dict from trainer.course_problems or trainer.capsule_problems
         self.code = {}           # lang -> editor text for the current problem
@@ -129,7 +129,7 @@ class App:
         self.sidebar_var.set(self.sidebar_open())
         state = "normal" if started else "disabled"
         self.course_menu.entryconfigure("Start at level", state=state)
-        self.view_menu.entryconfigure("Problem list", state="normal" if started or self.mode == "capsule" else "disabled")
+        self.view_menu.entryconfigure("Problem list", state="normal" if started or self.mode != "course" else "disabled")
         c = self.c
         for m in (self.menubar, self.course_menu, self.level_menu, self.view_menu, self.theme_menu, self.help_menu):
             m.configure(bg=c["panel"], fg=c["text"], activebackground=c["active"], activeforeground=c["text"],
@@ -154,7 +154,7 @@ class App:
             self.show_btn.pack(anchor="w", padx=6, pady=(8, 0), before=self.statement)
 
     def toggle_sidebar(self):
-        if self.mode == "capsule" or trainer.is_started(trainer.load_progress()):
+        if self.mode != "course" or trainer.is_started(trainer.load_progress()):
             self.sidebar_var.set(not self.sidebar_var.get())
             self.on_sidebar()
 
@@ -235,23 +235,26 @@ class App:
         self.button(box, "Start today", self.on_start).pack()
         tk.Label(box, text="New to coding? Open ◉ Proficiency at the top right: 150 small steps from Hello World, no schedule.",
                  font=self.f_body, bg=c["bg"], fg=c["text"]).pack(pady=(14, 0))
+        tk.Label(box, text="Know how to code and need a new language? Open ◉ Lang trainer: 40 syntax drills, all open.",
+                 font=self.f_body, bg=c["bg"], fg=c["text"]).pack(pady=(4, 0))
 
     def build_ribbon(self):
-        """A row under the menu bar with the Proficiency capsule button on the right."""
+        """A row under the menu bar with the capsule buttons on the right (Lang trainer left of Proficiency)."""
         c = self.c
         progress = trainer.load_progress() or {}
-        lang = trainer.capsule(progress)["lang"]
-        total = len(trainer.capsule_problems(lang))
         bar = tk.Frame(self.frame, bg=c["panel"])
         bar.pack(side="top", fill="x")
         tk.Frame(self.frame, bg=c["border"], height=1).pack(side="top", fill="x")
-        on = self.mode == "capsule"
-        tk.Button(bar, text=f"◉ Proficiency · {NAMES[lang]}  {len(trainer.capsule_passed(progress, lang))}/{total}",
-                  command=self.on_capsule, font=self.f_body, bg=c["accent"] if on else c["panel"],
-                  fg="#ffffff" if on else c["accent"], activebackground=c["accent"] if on else c["active"],
-                  activeforeground="#ffffff" if on else c["accent"], relief="flat", bd=0, padx=14, pady=1,
-                  highlightthickness=1, highlightbackground=c["accent"], highlightcolor=c["accent"],
-                  cursor="hand2").pack(side="right", padx=8, pady=3)
+        for track in ("capsule", "lang"):
+            lang = trainer.capsule(progress, track)["lang"]
+            total = len(trainer.capsule_problems(lang, track))
+            on = self.mode == track
+            tk.Button(bar, text=f"◉ {trainer.TRACKS[track]['title']} · {NAMES[lang]}  {len(trainer.capsule_passed(progress, lang, track))}/{total}",
+                      command=lambda t=track: self.on_capsule(t), font=self.f_body, bg=c["accent"] if on else c["panel"],
+                      fg="#ffffff" if on else c["accent"], activebackground=c["accent"] if on else c["active"],
+                      activeforeground="#ffffff" if on else c["accent"], relief="flat", bd=0, padx=14, pady=1,
+                      highlightthickness=1, highlightbackground=c["accent"], highlightcolor=c["accent"],
+                      cursor="hand2").pack(side="right", padx=(0, 8), pady=3)
 
     def button(self, parent, text, command):
         c = self.c
@@ -268,13 +271,13 @@ class App:
         head = tk.Frame(side, bg=c["panel"])
         head.pack(fill="x", padx=(6, 12), pady=(12, 6))
         self.icon_button(head, c["panel"]).pack(side="left", padx=(0, 4))
-        tk.Label(head, text="Proficiency" if self.mode == "capsule" else "Coding Trainer", font=self.f_title,
+        tk.Label(head, text=trainer.TRACKS[self.mode]["title"] if self.mode != "course" else "Coding Trainer", font=self.f_title,
                  bg=c["panel"], fg=c["text"]).pack(side="left")
-        if self.mode == "capsule":
+        if self.mode != "course":
             pick = tk.Frame(side, bg=c["panel"])
             pick.pack(fill="x", padx=14, pady=(0, 4))
             tk.Label(pick, text="Language", font=self.f_body, bg=c["panel"], fg=c["text"]).pack(side="left", padx=(0, 8))
-            lang = trainer.capsule(trainer.load_progress() or {})["lang"]
+            lang = trainer.capsule(trainer.load_progress() or {}, self.mode)["lang"]
             self.cap_lang = tk.StringVar(value=NAMES[lang])
             menu = tk.OptionMenu(pick, self.cap_lang, *NAMES.values(), command=self.on_capsule_lang)
             menu.config(font=self.f_body, bg=c["panel"], fg=c["text"], activebackground=c["hover"],
@@ -318,9 +321,9 @@ class App:
         tabs = tk.Frame(pane, bg=c["bg"])
         tabs.pack(side="top", fill="x", padx=12, pady=(12, 8))
         self.tabs = {}
-        if self.mode == "capsule":
-            self.lang = trainer.capsule(trainer.load_progress() or {})["lang"]
-        for lang in [self.lang] if self.mode == "capsule" else trainer.LANGS:
+        if self.mode != "course":
+            self.lang = trainer.capsule(trainer.load_progress() or {}, self.mode)["lang"]
+        for lang in [self.lang] if self.mode != "course" else trainer.LANGS:
             b = tk.Button(tabs, text=NAMES[lang], font=self.f_body, relief="flat", bd=0, padx=12, pady=2,
                           highlightthickness=1, highlightbackground=c["input_border"],
                           highlightcolor=c["input_border"], cursor="hand2",
@@ -341,7 +344,7 @@ class App:
         self.hint_btn = self.button(actions, "Hint", self.on_hint)
         self.hint_btn.pack(side="left")
         self.next_btn = self.button(actions, "Next →", lambda: self.open_problem(self.current["next"]))
-        if self.mode == "capsule":
+        if self.mode != "course":
             self.next_btn.pack(side="left", padx=(8, 0))
         self.solution_note = tk.Label(actions, font=self.f_body, bg=c["bg"], fg=c["muted"])
         self.solution_note.pack(side="left", padx=8)
@@ -377,7 +380,7 @@ class App:
     # ---------- sidebar ----------
 
     def fill_sidebar(self):
-        if self.mode == "capsule":
+        if self.mode != "course":
             return self.fill_capsule()
         c = self.c
         progress = trainer.load_progress()
@@ -461,17 +464,17 @@ class App:
         self.row_bg(pid, self.c["active"])
         if not keep_code:
             self.code = {}
-            for lang in [self.lang] if self.mode == "capsule" else trainer.LANGS:
+            for lang in [self.lang] if self.mode != "course" else trainer.LANGS:
                 f = self.current["work"] / f"main.{lang}"
                 self.code[lang] = f.read_text(encoding="utf-8") if f.exists() else trainer.STUBS[lang]
             self.set_result("", False)
             self.hints, self.shown = [], 0
         self.render_statement()
-        if self.mode == "capsule":
+        if self.mode != "course":
             progress = trainer.load_progress() or {}
             unlocked = trainer.capsule_attempted(progress, self.current, self.lang)
             note = "Check once to unlock the solution"
-            nxt = self.current["id"] in trainer.capsule_passed(progress, self.lang) and self.current["next"] is not None
+            nxt = self.current["id"] in trainer.capsule_passed(progress, self.lang, self.mode) and self.current["next"] is not None
             self.next_btn.configure(state="normal" if nxt else "disabled", bg=self.c["accent"] if nxt else self.c["disabled"])
         else:
             unlocked = datetime.date.today() >= self.current["solution_unlock"]
@@ -484,7 +487,7 @@ class App:
         self.mark_tabs()
 
     def render_statement(self):
-        if self.mode == "capsule":
+        if self.mode != "course":
             md = trainer.capsule_statement(self.current, self.lang)
         else:
             md = (self.current["dir"] / "problem.md").read_text(encoding="utf-8")
@@ -589,7 +592,7 @@ class App:
         self.root.after(100, self.poll_results)
 
     def on_solution(self):
-        if self.mode == "capsule":
+        if self.mode != "course":
             solution = trainer.capsule_solution(trainer.load_progress(), self.current, self.lang)
             self.set_result(f"# Reference solution ({NAMES[self.lang]})\n\n" + solution, False)
         else:
@@ -613,17 +616,17 @@ class App:
 
     # ---------- proficiency capsule ----------
 
-    def on_capsule(self):
+    def on_capsule(self, track):
         if self.mode == "course":
             self.course_pid = self.current["id"] if self.current else None
-        self.mode = "course" if self.mode == "capsule" else "capsule"
+        self.mode = "course" if self.mode == track else track
         self.current = None
         self.code = {}
         self.render()
 
     def on_capsule_lang(self, name):
         progress = trainer.load_progress() or {}
-        trainer.capsule(progress)["lang"] = next(lang for lang, n in NAMES.items() if n == name)
+        trainer.capsule(progress, self.mode)["lang"] = next(lang for lang, n in NAMES.items() if n == name)
         trainer.save_progress(progress)
         self.current = None
         self.code = {}
@@ -632,8 +635,8 @@ class App:
     def fill_capsule(self):
         c = self.c
         progress = trainer.load_progress() or {}
-        self.problems = trainer.capsule_problems(self.lang)
-        passed = trainer.capsule_passed(progress, self.lang)
+        self.problems = trainer.capsule_problems(self.lang, self.mode)
+        passed = trainer.capsule_passed(progress, self.lang, self.mode)
         self.rows = {}
         for i, p in enumerate(self.problems):
             if i == 0 or p["module"] != self.problems[i - 1]["module"]:
