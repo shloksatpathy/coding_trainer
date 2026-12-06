@@ -14,6 +14,8 @@ It should be such that the problems should help someoen who is completly new to 
 
 For complete beginners there is also the **Proficiency capsule**: 150 small questions from `Hello, World!` to proficient, with no schedule. See [Proficiency capsule](#proficiency-capsule).
 
+For someone who can already code and needs a new language fast there is the **Lang trainer** capsule: 40 syntax drills (variables, control flow, functions, strings, lists, maps, records, error handling…) with a Learn section per language and everything open from the start. See [Lang trainer](#lang-trainer).
+
 
 ## Usage
 
@@ -32,6 +34,7 @@ coding_trainer/
 │   └── static/index.html                       web app page
 ├── problems/week1..week4/                      problems, tests, hints, reference solutions
 ├── problems/capsule/                           the Proficiency capsule: 150 questions, solutions in all 4 languages
+├── problems/lang/                              the Lang trainer capsule: 40 syntax drills, solutions in all 4 languages
 ├── assets/                                     app icons (svg, png, ico)
 ├── scripts/                                    build.ps1 (Windows build), install-desktop.sh, selftest.py
 ├── docs/                                       plans and notes (not shipped by `dist`)
@@ -47,7 +50,7 @@ Your progress, settings, saved code and the test cache live outside the program 
 | Linux | `~/.local/share/coding-trainer/` |
 | Windows | `%APPDATA%\coding-trainer\` |
 
-It holds `progress.json` (course and capsule progress), `work/` (your code; capsule code in `work/capsule/<language>/`) and `cache/` (generated large tests). The CLI, desktop apps and web app all share it.
+It holds `progress.json` (course and capsule progress), `work/` (your code; capsule code in `work/capsule/<language>/`, Lang trainer code in `work/lang/<language>/`) and `cache/` (generated large tests). The CLI, desktop apps and web app all share it.
 
 ### Building on another machine
 
@@ -63,7 +66,7 @@ It holds `progress.json` (course and capsule progress), `work/` (your code; caps
 | **View** | **Problem list** (**Ctrl+B**) shows or hides the sidebar; the statement and editor take its space · **Theme ▸** System / Light / Dark |
 | **Help** | **About** (version, link to this repository) |
 
-- **◉ Proficiency** at the right end of the menu bar (in the tkinter window: the row just under it) opens the [Proficiency capsule](#proficiency-capsule); click it again to return to the course.
+- **◉ Proficiency** and **◉ Lang trainer** at the right end of the menu bar (in the tkinter window: the row just under it) open the [Proficiency capsule](#proficiency-capsule) and the [Lang trainer](#lang-trainer); click the open one again to return to the course.
 - The ☰ button next to the title (or above the statement while the list is hidden) does the same as **Ctrl+B**.
 - The welcome screen has a **Start at level** picker next to **Start today**.
 - **Reset…** is a whole reset: after a confirmation (Cancel is the default) it deletes your progress, **all saved code in `work/`**, your settings and the test cache (everything in [your data folder](#your-data)).
@@ -85,7 +88,7 @@ After a failed **Check**, the **Hint** button next to **Reference solution** lig
 make            # list targets
 make run        # desktop app          make web        # web app
 make install    # add to app grid      make uninstall  # remove from app grid
-make test       # all 84 reference solutions + 150 capsule questions in 4 languages + generators, in a temp copy
+make test       # all 84 reference solutions + 150 capsule and 40 lang questions in 4 languages + generators, in a temp copy
 make dist       # test, then package the committed app (no docs/) as build/coding-trainer-<VERSION>.tar.gz
 make clean      # remove build/, src/__pycache__/ and the test cache
 ```
@@ -106,7 +109,7 @@ build run          desktop app (src\gui_tk.py, a tkinter replica of the GTK wind
 build web          web app on http://localhost:8000
 build install      add "Coding Trainer" (with icon) to the Start menu
 build uninstall    remove it from the Start menu
-build test         all 84 reference solutions + 150 capsule questions in 4 languages + generators, in a temp copy
+build test         all 84 reference solutions + 150 capsule and 40 lang questions in 4 languages + generators, in a temp copy
 build dist         test, then package the committed app (no docs\) as build\coding-trainer-<VERSION>.zip
 build clean        remove build\, src\__pycache__\ and the test cache
 ```
@@ -159,7 +162,9 @@ python3 src/trainer.py capsule solution C001 py   # after your first check of C0
 python3 src/trainer.py capsule unlock rs 12       # open every question of modules 1-12 in rs
 ```
 
-The `capsule` commands work without `start`.
+The Lang trainer has the same commands under `lang` (`lang rs`, `lang show L01 rs`, `lang init L01 rs`, `lang check L01 rs`, `lang hint L01 rs`, `lang solution L01 rs`).
+
+The `capsule` and `lang` commands work without `start`.
 
 - Week W is level W (4 levels), 2 problem sets each (10 and 11 problems). Starting at level L: set N of week W ≥ L is released on `start + 3*(2*(W-L) + N-1)` days, and its solutions 3 days later with the next set; weeks below L stay locked. Checking works any time after release.
 - The sidebar and `list` mark the current set (released, solutions not out yet). `status` counts passes made before the solutions came out.
@@ -189,6 +194,23 @@ The `capsule` commands work without `start`.
 - **Solution after an attempt.** **Reference solution** is enabled once you have checked the question at least once in that language (pass or fail); it shows the solution in that language. **Next →** opens the next question after a pass.
 - No schedule and no start date: the capsule works before (and without) starting the course. **Reset…** clears capsule progress too.
 
+## Lang trainer
+
+A fast track to the **syntax** of a language for someone who already knows how to program, or a beginner who wants the syntax first. 40 short drills in 8 modules of 5, in C, C++, Python and Rust (pick the language at the top of the sidebar, as in the capsule). The button reads `◉ Lang trainer · Rust 12/40`.
+
+| Module | Drills | Module | Drills |
+| --- | --- | --- | --- |
+| 1 Values and output | L01–L05 | 5 Lists and arrays | L21–L25 |
+| 2 Control flow | L06–L10 | 6 Maps and sets | L26–L30 |
+| 3 Functions | L11–L15 | 7 Custom types | L31–L35 |
+| 4 Strings | L16–L20 | 8 Idioms and errors | L36–L40 |
+
+- **Syntax first.** Every drill is one construct (typed variables and `printf`/f-strings/`println!`, `if`/`switch`/`match`, `while` and counted `for`, functions and references, `struct`/class/`impl`, `enum`, `Option`/`None`, `try`/`Result`, lambdas…). Its **Learn** part shows that construct in your language on a different example, then you use it in a task of 5–20 lines.
+- **Everything is open.** There are no locks: do the whole track top to bottom in an afternoon, or jump to the module you are missing. ★ marks the core drills of each module (do those if you are short of time).
+- **Where a language lacks a feature** (C has no map, set or list that grows), the Learn part shows the usual replacement (sorted array and counting runs, flag array, array plus a counter).
+- **Same checker, hints and solutions** as the capsule: **Reference solution** opens after your first check of that drill in that language. Progress is kept apart from the Proficiency capsule's.
+- Drill L40 puts a record or map, sorting, a check that can fail and a printed report together.
+
 ### Adding capsule questions
 
 ```
@@ -202,7 +224,7 @@ problems/capsule/
     hints.json               optional, as for the course
 ```
 
-Questions are chained in the order of `capsule.json`. `make test` runs all four solutions of every question.
+Questions are chained in the order of `capsule.json` (in `problems/lang/` the same layout is used, but every drill is open, and ids are `l01`…). `make test` runs all four solutions of every question.
 
 ## Adding a week
 
