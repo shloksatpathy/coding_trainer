@@ -1,0 +1,7 @@
+n, k = map(int, input().split())
+print("square", n * n)
+print("shifted", n << k)
+print("and", n & k)
+print("or", n | k)
+print("xor", n ^ k)
+print("half", n >> k)

@@ -1,0 +1,5 @@
+w = input()
+print("first", w[0])
+print("last", w[-1])
+print("middle", w[1:-1])
+print("length", len(w))

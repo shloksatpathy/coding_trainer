@@ -1,0 +1,117 @@
+{
+  "title": "Lang trainer",
+  "modules": [
+    {
+      "title": "Values and output",
+      "problems": [
+        "l01_typed_values",
+        "l02_operators",
+        "l03_casts_and_rounding",
+        "l04_wide_ints_and_bits",
+        "l05_formatted_table_row"
+      ],
+      "important": [
+        "l02",
+        "l05"
+      ]
+    },
+    {
+      "title": "Control flow",
+      "problems": [
+        "l06_if_else_chain",
+        "l07_switch_match",
+        "l08_while_loop",
+        "l09_counted_for",
+        "l10_break_continue"
+      ],
+      "important": [
+        "l06",
+        "l09"
+      ]
+    },
+    {
+      "title": "Functions",
+      "problems": [
+        "l11_define_and_call",
+        "l12_functions_calling_functions",
+        "l13_output_parameters",
+        "l14_return_a_pair",
+        "l15_recursion"
+      ],
+      "important": [
+        "l11",
+        "l13"
+      ]
+    },
+    {
+      "title": "Strings",
+      "problems": [
+        "l16_index_and_slice",
+        "l17_build_a_string",
+        "l18_split_words",
+        "l19_replace_characters",
+        "l20_character_classes"
+      ],
+      "important": [
+        "l16",
+        "l18"
+      ]
+    },
+    {
+      "title": "Lists and arrays",
+      "problems": [
+        "l21_array_basics",
+        "l22_growable_list_as_stack",
+        "l23_two_dimensional",
+        "l24_sorting",
+        "l25_loop_with_index"
+      ],
+      "important": [
+        "l21",
+        "l22"
+      ]
+    },
+    {
+      "title": "Maps and sets",
+      "problems": [
+        "l26_count_with_a_map",
+        "l27_lookup_and_missing_keys",
+        "l28_sets",
+        "l29_first_repeat",
+        "l30_group_by_length"
+      ],
+      "important": [
+        "l26",
+        "l28"
+      ]
+    },
+    {
+      "title": "Custom types",
+      "problems": [
+        "l31_struct_basics",
+        "l32_methods",
+        "l33_sort_records",
+        "l34_enum_and_match",
+        "l35_maybe_a_value"
+      ],
+      "important": [
+        "l31",
+        "l33"
+      ]
+    },
+    {
+      "title": "Idioms and errors",
+      "problems": [
+        "l36_swap_and_simultaneous_assignment",
+        "l37_conditional_expression_and_all_any",
+        "l38_functions_as_values",
+        "l39_parse_errors",
+        "l40_putting_syntax_together"
+      ],
+      "important": [
+        "l37",
+        "l39"
+      ]
+    }
+  ]
+}

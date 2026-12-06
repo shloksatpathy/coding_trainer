@@ -1,0 +1,7 @@
+a, b = map(int, input().split())
+print("sum", a + b)
+print("difference", a - b)
+print("product", a * b)
+print("quotient", a // b)
+print("remainder", a % b)
+print(f"ratio {a / b:.3f}")

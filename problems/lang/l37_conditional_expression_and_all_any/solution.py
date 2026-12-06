@@ -1,0 +1,5 @@
+n = int(input())
+a = list(map(int, input().split()))
+print(*[f"{x}:{'even' if x % 2 == 0 else 'odd'}" for x in a])
+print("all positive:", "yes" if all(x > 0 for x in a) else "no")
+print("any zero:", "yes" if any(x == 0 for x in a) else "no")
