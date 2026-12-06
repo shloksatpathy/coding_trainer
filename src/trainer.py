@@ -13,7 +13,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
 PROBLEMS = ROOT / "problems"
-CAPSULE = PROBLEMS / "capsule"
+# Capsule tracks: the key is the CLI command, the progress.json key and the work/ folder.
+# "capsule" is a chain of questions; "lang" (Lang trainer: syntax drills per language) has every drill open.
+TRACKS = {
+    "capsule": {"dir": PROBLEMS / "capsule", "title": "Proficiency", "chain": True},
+    "lang": {"dir": PROBLEMS / "lang", "title": "Lang trainer", "chain": False},
+}
 LANGS = ["c", "cpp", "py", "rs"]
 WINDOWS = os.name == "nt"
 # Your data lives in a per-user folder, so the program folder can be replaced or read-only.
@@ -496,43 +501,44 @@ def cmd_status(progress, args):
             print(f"  {lang:<4} {n}/{len(probs)}")
 
 
-def capsule(progress):
-    """The capsule's part of progress.json: default language, passes and attempts per language."""
-    return progress.setdefault("capsule", {"lang": "py", "passed": {}, "attempted": {}})
+def capsule(progress, track="capsule"):
+    """A track's part of progress.json: default language, passes and attempts per language."""
+    return progress.setdefault(track, {"lang": "py", "passed": {}, "attempted": {}})
 
 
-def capsule_problems(lang):
-    """The capsule's questions in order. Each language has its own work folder and its own chain of locks."""
-    data = json.loads((CAPSULE / "capsule.json").read_text(encoding="utf-8"))
+def capsule_problems(lang, track="capsule"):
+    """A track's questions in order. Each language has its own work folder and its own chain of locks."""
+    folder = TRACKS[track]["dir"]
+    data = json.loads((folder / "capsule.json").read_text(encoding="utf-8"))
     names = [(m + 1, module["title"], name) for m, module in enumerate(data["modules"]) for name in module["problems"]]
     important = {pid for module in data["modules"] for pid in module["important"]}
-    return [{"id": name.split("_")[0], "name": name, "title": name.split("_", 1)[1], "dir": CAPSULE / name,
-             "level": 1, "module": m, "module_title": title, "work": WORK / "capsule" / lang / name,
+    return [{"id": name.split("_")[0], "name": name, "title": name.split("_", 1)[1], "dir": folder / name,
+             "level": 1, "track": track, "module": m, "module_title": title, "work": WORK / track / lang / name,
              "important": name.split("_")[0] in important,
              "prev": names[i - 1][2].split("_")[0] if i else None,
              "next": names[i + 1][2].split("_")[0] if i + 1 < len(names) else None}
             for i, (m, title, name) in enumerate(names)]
 
 
-def capsule_find(lang, pid):
-    for p in capsule_problems(lang):
+def capsule_find(lang, pid, track="capsule"):
+    for p in capsule_problems(lang, track):
         if p["id"] == pid.lower():
             return p
-    sys.exit(f"No capsule question {pid}")
+    sys.exit(f"No {TRACKS[track]['title']} question {pid}")
 
 
-def capsule_passed(progress, lang):
-    return capsule(progress)["passed"].get(lang, {})
+def capsule_passed(progress, lang, track="capsule"):
+    return capsule(progress, track)["passed"].get(lang, {})
 
 
 def capsule_attempted(progress, p, lang):
-    return p["id"] in capsule(progress)["attempted"].get(lang, [])
+    return p["id"] in capsule(progress, p["track"])["attempted"].get(lang, [])
 
 
 def capsule_open(progress, p, lang):
-    """A question opens once the previous one is passed in the same language, or when its module is unlocked."""
-    return (p["prev"] is None or p["prev"] in capsule_passed(progress, lang)
-            or p["module"] <= capsule(progress).get("unlocked", {}).get(lang, 0))
+    """A chain question opens once the previous one is passed in the same language, or when its module is unlocked."""
+    return (not TRACKS[p["track"]]["chain"] or p["prev"] is None or p["prev"] in capsule_passed(progress, lang, p["track"])
+            or p["module"] <= capsule(progress, p["track"]).get("unlocked", {}).get(lang, 0))
 
 
 def capsule_statement(p, lang):
@@ -547,7 +553,7 @@ def capsule_statement(p, lang):
 def capsule_check(progress, p, lang):
     """check_lang, then record the attempt and a pass in this language."""
     ok, report, failure = check_lang(p, lang)
-    c = capsule(progress)
+    c = capsule(progress, p["track"])
     if failure is None or failure["kind"] != "missing":
         attempted = c["attempted"].setdefault(lang, [])
         if p["id"] not in attempted:
@@ -571,13 +577,14 @@ def parse_lang(text):
     return text
 
 
-def cmd_capsule(args):
+def cmd_capsule(args, track="capsule"):
+    cmd, title = track, TRACKS[track]["title"]
     progress = load_progress() or {}
     if len(args) <= 1:
-        lang = parse_lang(args[0] if args else capsule(progress)["lang"])
-        questions = capsule_problems(lang)
-        passed = capsule_passed(progress, lang)
-        print(f"Proficiency · {lang}  {len(passed)}/{len(questions)}")
+        lang = parse_lang(args[0] if args else capsule(progress, track)["lang"])
+        questions = capsule_problems(lang, track)
+        passed = capsule_passed(progress, lang, track)
+        print(f"{title} · {lang}  {len(passed)}/{len(questions)}")
         for i, p in enumerate(questions):
             if i == 0 or p["module"] != questions[i - 1]["module"]:
                 module = [q for q in questions if q["module"] == p["module"]]
@@ -590,14 +597,14 @@ def cmd_capsule(args):
         if len(args) != 3:
             sys.exit(USAGE)
         lang, m = parse_lang(args[1]), int(args[2])
-        capsule(progress).setdefault("unlocked", {})[lang] = m
+        capsule(progress, track).setdefault("unlocked", {})[lang] = m
         save_progress(progress)
         print(f"Modules 1-{m} unlocked in {lang}.")
         return
     if len(args) < 3 or args[0] not in ("show", "init", "check", "hint", "solution"):
         sys.exit(USAGE)
     action, lang = args[0], parse_lang(args[2])
-    p = capsule_find(lang, args[1])
+    p = capsule_find(lang, args[1], track)
     if not capsule_open(progress, p, lang):
         sys.exit(f"{p['id'].upper()} is locked: pass {p['prev'].upper()} in {lang} first")
     if action == "show":
@@ -612,10 +619,10 @@ def cmd_capsule(args):
     elif action == "check":
         ok, report, failure = capsule_check(progress, p, lang)
         print(report)
-        if ok and p["id"] != capsule_problems(lang)[-1]["id"]:
+        if ok and TRACKS[track]["chain"] and p["id"] != capsule_problems(lang, track)[-1]["id"]:
             print("Next question unlocked.")
         elif hints(p, failure):
-            print(f"(hints available: trainer.py capsule hint {p['id'].upper()} {lang})")
+            print(f"(hints available: trainer.py {cmd} hint {p['id'].upper()} {lang})")
     elif action == "hint":
         k = int(args[3]) if len(args) > 3 else 1
         ok, report, failure = check_lang(p, lang)
@@ -664,7 +671,11 @@ Proficiency capsule (150 questions, one chain per language; no course start need
   capsule init C001 py   create work/capsule/py/c001_.../main.py and in.txt
   capsule check C001 py  run your solution; a pass unlocks the next question
   capsule hint C001 py [k]  hint k for your current failure
-  capsule solution C001 py  reference solution, after your first check"""
+  capsule solution C001 py  reference solution, after your first check
+
+Lang trainer (fast track to a language's syntax: 40 drills, all open; same commands, no start needed):
+  lang [c|cpp|py|rs]     modules and progress     lang show L01 py     lang init L01 py
+  lang check L01 py      lang hint L01 py [k]     lang solution L01 py   (after your first check)"""
 
 
 def main():
@@ -675,8 +686,8 @@ def main():
         return cmd_start(args)
     if cmd == "reset":
         return cmd_reset(args)
-    if cmd == "capsule":
-        return cmd_capsule(args)
+    if cmd in TRACKS:
+        return cmd_capsule(args, cmd)
     progress = load_progress()
     if not is_started(progress):
         sys.exit("Run `trainer.py start` first.")
