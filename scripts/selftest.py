@@ -173,10 +173,10 @@ with tempfile.TemporaryDirectory() as tmp:
     print(f"{len(cases)} hint diagnoses and {len(counts)} hint counts checked")
 
     # Capsule: every question's solution passes in all four languages; hints.json as for the course.
-    capsule = trainer.capsule_problems("py")
+    capsule = [p for track in trainer.TRACKS for p in trainer.capsule_problems("py", track)]
     for p in capsule:
         for lang in trainer.LANGS:
-            q = dict(p, work=trainer.WORK / "capsule" / lang / p["name"])
+            q = dict(p, work=trainer.WORK / p["track"] / lang / p["name"])
             q["work"].mkdir(parents=True)
             shutil.copy(p["dir"] / f"solution.{lang}", q["work"] / f"main.{lang}")
             ok, report, _failure = trainer.check_lang(q, lang)
@@ -214,12 +214,22 @@ with tempfile.TemporaryDirectory() as tmp:
         "capsule progress is saved": trainer.load_progress()["capsule"] == progress["capsule"],
     }
     trainer.reset_course()
+    # Lang trainer: every drill is open from the start, its progress is kept apart from the capsule's.
+    drills = trainer.capsule_problems("py", "lang")
+    progress = {}
+    drills[5]["work"].mkdir(parents=True)
+    (drills[5]["work"] / "main.py").write_text("print('nope')\n", encoding="utf-8")
+    trainer.capsule_check(progress, drills[5], "py")
+    checks["lang drills are all open"] = all(trainer.capsule_open(progress, d, "py") for d in drills)
+    checks["lang attempts unlock its solution"] = trainer.capsule_solution(progress, drills[5], "py") is not None
+    checks["lang progress is separate"] = "lang" in progress and "capsule" not in progress
+    trainer.reset_course()
     checks["reset removes capsule progress"] = trainer.load_progress() is None
     for name, ok in checks.items():
         if not ok:
             print(f"CAPSULE FAILED: {name}")
             failed += 1
-    print(f"{len(capsule)} capsule questions in {len(trainer.LANGS)} languages, {len(checks)} chain checks")
+    print(f"{len(capsule)} capsule and lang questions in {len(trainer.LANGS)} languages, {len(checks)} chain checks")
 
     print(f"\n{len(problems)} problems, {len(capsule)} capsule questions, {failed} failure(s)")
     sys.exit(1 if failed else 0)
