@@ -31,9 +31,10 @@
   .menu-items hr { border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
   .menu-label { padding: 4px 10px 2px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
   .kbd { color: var(--muted); }
-  #capsule-btn { margin-left: auto; align-self: center; padding: 1px 14px; border: 1px solid var(--accent); border-radius: 999px; background: none; color: var(--accent); font: inherit; cursor: pointer; }
-  #capsule-btn:hover { background: var(--active); }
-  body.capsule #capsule-btn { background: var(--accent); color: #fff; }
+  #capsule-btn, #lang-btn { align-self: center; margin-left: 8px; padding: 1px 14px; border: 1px solid var(--accent); border-radius: 999px; background: none; color: var(--accent); font: inherit; cursor: pointer; }
+  #lang-btn { margin-left: auto; }
+  #capsule-btn:hover, #lang-btn:hover { background: var(--active); }
+  body.capsule #capsule-btn, body.lang #lang-btn { background: var(--accent); color: #fff; }
   .cap-lang { margin-bottom: 14px; }
   .prob.locked { color: var(--muted); cursor: default; }
   .prob.locked:hover { background: none; }
@@ -109,7 +110,8 @@ applyTheme();
   <details class="menu"><summary>Help</summary><div class="menu-items">
     <button onclick="closeMenus(); about()">About Coding Trainer</button>
   </div></details>
-  <button id="capsule-btn" onclick="toggleCapsule()" title="150 questions from Hello World to proficient, one set per language"></button>
+  <button id="lang-btn" onclick="toggleTrack('lang')" title="Fast track to a language's syntax: 40 short drills, all open"></button>
+  <button id="capsule-btn" onclick="toggleTrack('capsule')" title="150 questions from Hello World to proficient, one set per language"></button>
 </header>
 <div id="app">
   <div id="welcome" hidden>
@@ -118,6 +120,7 @@ applyTheme();
     <p class="pick">Start at level <select id="level-pick"></select></p>
     <button onclick="start()">Start today</button>
     <p>New to coding? Open <b>◉ Proficiency</b> at the top right: 150 small steps from Hello World, no schedule.</p>
+    <p>Know how to code and need a new language? Open <b>◉ Lang trainer</b>: 40 syntax drills, all open.</p>
   </div>
   <nav hidden>
     <div class="nav-head">
@@ -165,7 +168,8 @@ const LANGS = ["c", "cpp", "py", "rs"];
 const NAMES = { c: "C", cpp: "C++", py: "Python", rs: "Rust" };
 const THEMES = [["system", "System"], ["light", "Light"], ["dark", "Dark"]];
 let current = null, lang = "c", state = null;
-let mode = "course", cap = null, courseId = null;  // capsule state, and the course problem to return to
+const TRACKS = { capsule: "Proficiency", lang: "Lang trainer" };
+let mode = "course", cap = null, caps = {}, courseId = null;  // mode: "course", "capsule" or "lang"; the open track's state; the course problem to return to
 let hints = [], shown = 0;  // hints for the last failed check, and how many are shown
 
 function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
@@ -205,7 +209,7 @@ function renderMenus() {
       `<button ${started ? "" : "disabled"} onclick="closeMenus(); changeLevel(${i + 1})">${mark(started && state.level === i + 1)} ${label}</button>`).join("") +
     `<hr><button onclick="closeMenus(); resetAll()">Reset…</button>`;
   document.getElementById("menu-view").innerHTML =
-    `<button ${started || mode === "capsule" ? "" : "disabled"} onclick="closeMenus(); toggleSidebar()"><span>${sidebarOpen() ? "☑" : "☐"} Problem list</span><span class="kbd">Ctrl+B</span></button>` +
+    `<button ${started || mode !== "course" ? "" : "disabled"} onclick="closeMenus(); toggleSidebar()"><span>${sidebarOpen() ? "☑" : "☐"} Problem list</span><span class="kbd">Ctrl+B</span></button>` +
     `<hr><div class="menu-label">Theme</div>` +
     THEMES.map(([key, label]) => `<button onclick="closeMenus(); pickTheme('${key}')">${mark(theme === key)} ${label}</button>`).join("");
 }
@@ -217,7 +221,7 @@ function sidebarOpen() { return localStorage.sidebar !== "collapsed"; }
 function applySidebar() { document.body.classList.toggle("collapsed", !sidebarOpen()); }
 
 function toggleSidebar() {
-  if (!state.started && mode !== "capsule") return;
+  if (!state.started && mode === "course") return;
   localStorage.sidebar = sidebarOpen() ? "collapsed" : "open";
   applySidebar();
   renderMenus();
@@ -280,17 +284,20 @@ async function start() {
 
 async function load() {
   state = await api("/api/state");
-  cap = await api("/api/capsule");
-  const shown = state.started || mode === "capsule";
+  caps = { capsule: await api("/api/capsule"), lang: await api("/api/lang") };
+  cap = caps[mode] || caps.capsule;
+  const shown = state.started || mode !== "course";
   document.getElementById("welcome").hidden = shown;
   document.querySelector("nav").hidden = !shown;
   document.querySelector("main").hidden = !shown;
-  document.body.classList.toggle("capsule", mode === "capsule");
-  document.getElementById("capsule-btn").textContent = `◉ Proficiency · ${NAMES[cap.lang]}  ${cap.passed}/${cap.total}`;
-  document.getElementById("nav-title").textContent = mode === "capsule" ? "Proficiency" : "Coding Trainer";
+  for (const t in TRACKS) {
+    document.body.classList.toggle(t, mode === t);
+    document.getElementById(`${t}-btn`).textContent = `◉ ${TRACKS[t]} · ${NAMES[caps[t].lang]}  ${caps[t].passed}/${caps[t].total}`;
+  }
+  document.getElementById("nav-title").textContent = TRACKS[mode] || "Coding Trainer";
   applySidebar();
   renderMenus();
-  if (mode === "capsule") return renderCapsule();
+  if (mode !== "course") return renderCapsule();
   if (!state.started) {
     document.getElementById("level-pick").innerHTML =
       state.levels.map((label, i) => `<option value="${i + 1}">${label}</option>`).join("");
@@ -343,7 +350,7 @@ async function check() {
   out.textContent = `Checking ${NAMES[lang]}...`;
   setHints([]);
   const id = current.id, l = lang;
-  const r = await api(current.capsule ? "/api/capsule/check" : "/api/check", { id, lang, code: current.code[lang] });
+  const r = await api(current.capsule ? `/api/${current.track}/check` : "/api/check", { id, lang, code: current.code[lang] });
   out.className = r.ok ? "ok" : "";
   out.textContent = r.report;
   if (current.capsule && current.id === id) {
@@ -358,7 +365,7 @@ async function check() {
 
 async function showSolution() {
   const out = document.getElementById("result");
-  const solution = current.capsule ? (await api("/api/capsule/solution", { id: current.id, lang })).solution : current.solution;
+  const solution = current.capsule ? (await api(`/api/${current.track}/solution`, { id: current.id, lang })).solution : current.solution;
   out.className = "";
   out.textContent = `# Reference solution (${current.capsule ? NAMES[lang] : "Python"})\n\n` + solution;
   setHints([]);
@@ -368,15 +375,15 @@ async function showSolution() {
 
 const MARKS = { passed: "✓", open: "▶", locked: "🔒" };
 
-function toggleCapsule() {
+function toggleTrack(track) {
   if (mode === "course") courseId = current && current.id;
-  mode = mode === "course" ? "capsule" : "course";
+  mode = mode === track ? "course" : track;
   current = null;
   load();
 }
 
 async function pickCapsuleLang(l) {
-  await api("/api/capsule/lang", { lang: l });
+  await api(`/api/${mode}/lang`, { lang: l });
   current = null;
   load();
 }
@@ -399,7 +406,7 @@ function renderCapsule() {
 }
 
 async function openQuestion(id) {
-  current = { ...await api(`/api/capsule/${cap.lang}/${id}`), capsule: true };
+  current = { ...await api(`/api/${mode}/${cap.lang}/${id}`), capsule: true, track: mode };
   document.getElementById("statement").innerHTML = markdown(current.statement);
   document.getElementById("result").textContent = "";
   document.getElementById("code").value = "";

@@ -37,10 +37,10 @@ def problem_detail(p):
             "solution": solution, "solution_unlock": str(p["solution_unlock"])}
 
 
-def capsule_state(progress):
-    lang = trainer.capsule(progress)["lang"]
-    questions = trainer.capsule_problems(lang)
-    passed = trainer.capsule_passed(progress, lang)
+def capsule_state(progress, track):
+    lang = trainer.capsule(progress, track)["lang"]
+    questions = trainer.capsule_problems(lang, track)
+    passed = trainer.capsule_passed(progress, lang, track)
     modules = []
     for p in questions:
         if not modules or modules[-1]["n"] != p["module"]:
@@ -57,7 +57,7 @@ def capsule_detail(progress, p, lang):
     return {"id": p["id"], "statement": trainer.capsule_statement(p, lang),
             "code": {lang: f.read_text(encoding="utf-8") if f.exists() else trainer.STUBS[lang]},
             "attempted": trainer.capsule_attempted(progress, p, lang),
-            "passed": p["id"] in trainer.capsule_passed(progress, lang), "next": p["next"]}
+            "passed": p["id"] in trainer.capsule_passed(progress, lang, p["track"]), "next": p["next"]}
 
 
 def locked_message(p, lang):
@@ -79,12 +79,13 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(INDEX)
             return
-        if self.path.startswith("/api/capsule"):
+        track = self.path.split("/")[2] if self.path.startswith("/api/") else ""
+        if track in trainer.TRACKS:
             progress = trainer.load_progress() or {}
-            parts = self.path.split("/")[3:]  # /api/capsule or /api/capsule/<lang>/<id>
+            parts = self.path.split("/")[3:]  # /api/<track> or /api/<track>/<lang>/<id>
             if not parts:
-                return self.send_json(capsule_state(progress))
-            lang, p = parts[0], trainer.capsule_find(parts[0], parts[1])
+                return self.send_json(capsule_state(progress, track))
+            lang, p = parts[0], trainer.capsule_find(parts[0], parts[1], track)
             if not trainer.capsule_open(progress, p, lang):
                 return self.send_json({"error": locked_message(p, lang)}, 403)
             return self.send_json(capsule_detail(progress, p, lang))
@@ -109,17 +110,18 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/reset":
             trainer.reset_course()
             return self.send_json({"ok": True})
-        if self.path == "/api/capsule/lang":
+        track = self.path.split("/")[2] if self.path.startswith("/api/") else ""
+        if track in trainer.TRACKS and self.path.endswith("/lang"):
             progress = trainer.load_progress() or {}
-            trainer.capsule(progress)["lang"] = body["lang"]
+            trainer.capsule(progress, track)["lang"] = body["lang"]
             trainer.save_progress(progress)
             return self.send_json({"ok": True})
-        if self.path in ("/api/capsule/check", "/api/capsule/solution"):
+        if track in trainer.TRACKS and self.path.endswith(("/check", "/solution")):
             progress = trainer.load_progress() or {}
-            lang, p = body["lang"], trainer.capsule_find(body["lang"], body["id"])
+            lang, p = body["lang"], trainer.capsule_find(body["lang"], body["id"], track)
             if not trainer.capsule_open(progress, p, lang):
                 return self.send_json({"error": locked_message(p, lang)}, 403)
-            if self.path == "/api/capsule/solution":
+            if self.path.endswith("/solution"):
                 solution = trainer.capsule_solution(progress, p, lang)
                 if solution is None:
                     return self.send_json({"error": "Check this question once to unlock its solution"}, 403)
